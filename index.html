@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocForge — AI Research Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── CSS Variables ─── */
+    :root {
+      --bg-primary: #0a0b0d;
+      --bg-secondary: #111318;
+      --bg-tertiary: #181b22;
+      --bg-card: #14161c;
+      --bg-hover: #1c1f28;
+      --border: #23262f;
+      --border-light: #2a2e3a;
+      --text-primary: #e8e6e1;
+      --text-secondary: #9b978f;
+      --text-muted: #5e5b54;
+      --accent: #c9a24d;
+      --accent-dim: #a07d2e;
+      --accent-glow: rgba(201, 162, 77, 0.15);
+      --accent-glow-strong: rgba(201, 162, 77, 0.3);
+      --green: #4ade80;
+      --green-dim: rgba(74, 222, 128, 0.15);
+      --red: #f87171;
+      --blue: #60a5fa;
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --transition: 0.2s ease;
+    }
+
+    /* ─── Reset ─── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Grain Overlay ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ─── Layout ─── */
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 24px;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+    }
+
+    .logo-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      background: var(--accent-glow);
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .status-dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── Sidebar ─── */
+    .sidebar {
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      margin-bottom: 16px;
+    }
+
+    .sidebar-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      padding: 0 12px;
+      margin-bottom: 8px;
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all var(--transition);
+      width: 100%;
+      text-align: left;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .action-btn.active {
+      background: var(--accent-glow);
+      color: var(--accent);
+    }
+
+    .action-btn .icon {
+      font-size: 16px;
+      width: 20px;
+      text-align: center;
+    }
+
+    .action-btn .kbd {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 8px 0;
+    }
+
+    .infra-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-top: 8px;
+    }
+
+    .infra-card h4 {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .infra-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      padding: 3px 0;
+    }
+
+    .infra-row .label { color: var(--text-muted); }
+    .infra-row .value { color: var(--text-secondary); font-family: var(--font-mono); }
+
+    /* ─── Main Content ─── */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 57px);
+      overflow: hidden;
+    }
+
+    /* ─── Messages Area ─── */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar { width: 6px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Welcome Screen */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      text-align: center;
+      padding: 40px;
+      animation: fadeInUp 0.6s ease;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .welcome-icon {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--accent-glow-strong), transparent);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin-bottom: 24px;
+    }
+
+    .welcome h1 {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 400;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .welcome p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      max-width: 500px;
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 560px;
+      width: 100%;
+    }
+
+    .quick-action {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: left;
+    }
+
+    .quick-action:hover {
+      border-color: var(--accent-dim);
+      background: var(--bg-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+
+    .quick-action .qa-icon {
+      font-size: 20px;
+      margin-top: 2px;
+    }
+
+    .quick-action .qa-text h3 {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .quick-action .qa-text p {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-bottom: 0;
+    }
+
+    /* ─── Message Bubbles ─── */
+    .message {
+      display: flex;
+      gap: 12px;
+      max-width: 800px;
+      animation: msgIn 0.3s ease;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .message-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .message.assistant .message-avatar {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .message.user .message-avatar {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+    }
+
+    .message-content {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      min-width: 100px;
+    }
+
+    .message.user .message-content {
+      background: var(--accent-glow);
+      border-color: var(--accent-dim);
+    }
+
+    /* Markdown rendering inside messages */
+    .message-content h1, .message-content h2, .message-content h3 {
+      font-family: var(--font-display);
+      font-weight: 400;
+      margin: 20px 0 10px 0;
+      color: var(--accent);
+    }
+
+    .message-content h1 { font-size: 22px; }
+    .message-content h2 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .message-content h3 { font-size: 15px; color: var(--text-primary); }
+
+    .message-content p { margin: 8px 0; }
+
+    .message-content ul, .message-content ol {
+      margin: 8px 0;
+      padding-left: 20px;
+    }
+
+    .message-content li { margin: 4px 0; }
+
+    .message-content strong { color: var(--accent); font-weight: 600; }
+
+    .message-content code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--bg-tertiary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .message-content pre {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin: 12px 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .message-content pre code {
+      background: none;
+      padding: 0;
+      border: none;
+    }
+
+    .message-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+
+    .message-content th, .message-content td {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .message-content th {
+      background: var(--bg-tertiary);
+      font-weight: 500;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+    }
+
+    .message-content hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    .message-content blockquote {
+      border-left: 3px solid var(--accent);
+      padding-left: 16px;
+      color: var(--text-secondary);
+      font-style: italic;
+      margin: 12px 0;
+    }
+
+    /* ─── Typing Indicator ─── */
+    .typing {
+      display: flex;
+      gap: 12px;
+      max-width: 800px;
+      animation: msgIn 0.3s ease;
+    }
+
+    .typing-dots {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 24px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: typingBounce 1.4s ease-in-out infinite;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+      30% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    /* ─── Input Area ─── */
+    .input-area {
+      padding: 16px 32px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+
+    .input-container {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      max-width: 800px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 4px;
+      transition: border-color var(--transition);
+    }
+
+    .input-container:focus-within {
+      border-color: var(--accent-dim);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .input-container textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 14px;
+      padding: 12px 16px;
+      resize: none;
+      max-height: 150px;
+      line-height: 1.5;
+    }
+
+    .input-container textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: var(--bg-primary);
+      font-size: 18px;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin: 4px;
+    }
+
+    .send-btn:hover {
+      background: var(--accent-dim);
+      transform: scale(1.05);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .input-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-family: var(--font-mono);
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 768px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .sidebar { display: none; }
+      .messages { padding: 16px; }
+      .input-area { padding: 12px 16px 20px; }
+      .header { padding: 12px 16px; }
+      .quick-actions { grid-template-columns: 1fr; }
+    }
+
+    /* ─── Loading shimmer for messages ─── */
+    .shimmer {
+      background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-hover) 50%, var(--bg-card) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo-group">
+        <div class="logo-icon">📄</div>
+        <span class="logo-text">DocForge</span>
+        <span class="logo-tag">Research Agent</span>
+      </div>
+      <div class="header-right">
+        <div class="status-badge">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+        <div class="status-badge" style="color: var(--accent);">
+          Nosana GPU
+        </div>
+      </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Research Tools</div>
+        <button class="action-btn active" onclick="setAction('chat')">
+          <span class="icon">💬</span> Chat
+        </button>
+        <button class="action-btn" onclick="quickPrompt('Research the latest developments in ')">
+          <span class="icon">🔬</span> Deep Research
+        </button>
+        <button class="action-btn" onclick="quickPrompt('Generate a report on ')">
+          <span class="icon">📝</span> Generate Report
+        </button>
+        <button class="action-btn" onclick="quickPrompt('Fact check: ')">
+          <span class="icon">🔍</span> Fact Check
+        </button>
+        <button class="action-btn" onclick="quickPrompt('Summarize ')">
+          <span class="icon">⚡</span> Quick Summary
+        </button>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">System</div>
+        <button class="action-btn" onclick="quickPrompt('What is the Nosana deployment status?')">
+          <span class="icon">🌐</span> Nosana Status
+        </button>
+        <button class="action-btn" onclick="clearChat()">
+          <span class="icon">🗑️</span> Clear Chat
+        </button>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="infra-card">
+        <h4>⚡ Infrastructure</h4>
+        <div class="infra-row">
+          <span class="label">Network</span>
+          <span class="value">Nosana</span>
+        </div>
+        <div class="infra-row">
+          <span class="label">Model</span>
+          <span class="value">Qwen3.5-27B</span>
+        </div>
+        <div class="infra-row">
+          <span class="label">Embeddings</span>
+          <span class="value">Qwen3-0.6B</span>
+        </div>
+        <div class="infra-row">
+          <span class="label">Context</span>
+          <span class="value">60K tokens</span>
+        </div>
+        <div class="infra-row">
+          <span class="label">Compute</span>
+          <span class="value" id="gpuType">GPU</span>
+        </div>
+      </div>
+
+      <div class="infra-card" style="margin-top: 12px;">
+        <h4>📊 Session Stats</h4>
+        <div class="infra-row">
+          <span class="label">Messages</span>
+          <span class="value" id="msgCount">0</span>
+        </div>
+        <div class="infra-row">
+          <span class="label">Research</span>
+          <span class="value" id="researchCount">0</span>
+        </div>
+        <div class="infra-row">
+          <span class="label">Reports</span>
+          <span class="value" id="reportCount">0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="messages" id="messages">
+        <!-- Welcome Screen -->
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon">📄</div>
+          <h1>DocForge</h1>
+          <p>Your AI research agent running on decentralized infrastructure. Research any topic, generate structured reports, and fact-check claims — all powered by Nosana GPU network.</p>
+          <div class="quick-actions">
+            <div class="quick-action" onclick="quickPrompt('Research the current state of decentralized AI infrastructure')">
+              <span class="qa-icon">🔬</span>
+              <div class="qa-text">
+                <h3>Deep Research</h3>
+                <p>Decentralized AI infrastructure landscape</p>
+              </div>
+            </div>
+            <div class="quick-action" onclick="quickPrompt('Generate a report on the future of personal AI agents')">
+              <span class="qa-icon">📝</span>
+              <div class="qa-text">
+                <h3>Generate Report</h3>
+                <p>Future of personal AI agents</p>
+              </div>
+            </div>
+            <div class="quick-action" onclick="quickPrompt('Fact check: Decentralized GPU networks can be cheaper than traditional cloud providers')">
+              <span class="qa-icon">🔍</span>
+              <div class="qa-text">
+                <h3>Fact Check</h3>
+                <p>Decentralized vs. traditional cloud costs</p>
+              </div>
+            </div>
+            <div class="quick-action" onclick="quickPrompt('Summarize the current state of the Solana ecosystem')">
+              <span class="qa-icon">⚡</span>
+              <div class="qa-text">
+                <h3>Quick Summary</h3>
+                <p>Solana ecosystem overview</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="input-area">
+        <div class="input-container">
+          <textarea
+            id="messageInput"
+            placeholder="Ask DocForge to research, report, fact-check, or summarize anything..."
+            rows="1"
+            onkeydown="handleKeyDown(event)"
+            oninput="autoResize(this)"
+          ></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+            ↑
+          </button>
+        </div>
+        <div class="input-hint">
+          Press Enter to send · Shift+Enter for new line · Running on Nosana decentralized GPU
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Simple Markdown Parser -->
+  <script>
+    /**
+     * Lightweight markdown to HTML converter
+     * Handles: headers, bold, italic, code, lists, tables, hr, blockquotes, links
+     */
+    function parseMarkdown(text) {
+      if (!text) return '';
+
+      let html = text
+        // Escape HTML (but keep markdown)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // Code blocks (must be first to prevent inner parsing)
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+
+      // Inline code
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+      // Headers
+      html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+      html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+      html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+      // Bold and italic
+      html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+      // Horizontal rules
+      html = html.replace(/^---$/gm, '<hr>');
+
+      // Blockquotes
+      html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+
+      // Unordered lists
+      html = html.replace(/^[•\-\*] (.+)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+
+      // Tables
+      html = html.replace(/^\|(.+)\|$/gm, (match, content) => {
+        const cells = content.split('|').map(c => c.trim());
+        if (cells.every(c => /^[-:]+$/.test(c))) return '<!--table-sep-->';
+        const tag = 'td';
+        return '<tr>' + cells.map(c => `<${tag}>${c}</${tag}>`).join('') + '</tr>';
+      });
+      html = html.replace(/((?:<tr>.*<\/tr>\n?)+)/g, '<table>$1</table>');
+      html = html.replace(/<!--table-sep-->\n?/g, '');
+
+      // Fix first row of tables to use th
+      html = html.replace(/<table>\s*<tr>(.*?)<\/tr>/g, (match, row) => {
+        const headerRow = row.replace(/<td>/g, '<th>').replace(/<\/td>/g, '</th>');
+        return `<table><tr>${headerRow}</tr>`;
+      });
+
+      // Links
+      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent)">$1</a>');
+
+      // Paragraphs (lines that aren't already wrapped)
+      html = html.replace(/^(?!<[huptblo]|<li|<hr|<!--)(.+)$/gm, '<p>$1</p>');
+
+      // Clean up extra line breaks
+      html = html.replace(/\n{2,}/g, '\n');
+
+      return html;
+    }
+  </script>
+
+  <!-- App Logic -->
+  <script>
+    // ─── Configuration ─────────────────────
+    // The API base URL - adjust based on deployment
+    // In Docker/Nosana: same host. In dev: localhost:3000
+    const API_BASE = window.location.hostname === 'localhost'
+      ? 'http://localhost:3000'
+      : window.location.origin;
+
+    let agentId = null;
+    let isLoading = false;
+    let stats = { messages: 0, research: 0, reports: 0 };
+
+    // ─── Initialize ────────────────────────
+    async function init() {
+      updateStatus('connecting');
+
+      try {
+        // Try to discover the agent
+        const resp = await fetch(`${API_BASE}/api/agents`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          // ElizaOS v2 returns agents as an object or array
+          const agents = Array.isArray(data) ? data :
+                        data.agents ? (Array.isArray(data.agents) ? data.agents : Object.values(data.agents)) :
+                        Object.values(data);
+
+          if (agents.length > 0) {
+            const agent = agents[0];
+            agentId = agent.id || agent.agentId;
+            updateStatus('online');
+            console.log('[DocForge] Connected to agent:', agentId);
+            return;
+          }
+        }
+
+        // Fallback: try direct endpoint patterns
+        const fallbackResp = await fetch(`${API_BASE}/agents`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        if (fallbackResp.ok) {
+          const data = await fallbackResp.json();
+          const agents = Array.isArray(data) ? data : Object.values(data);
+          if (agents.length > 0) {
+            const agent = agents[0];
+            agentId = agent.id || agent.agentId;
+            updateStatus('online');
+            console.log('[DocForge] Connected via fallback:', agentId);
+            return;
+          }
+        }
+
+        updateStatus('online');
+        agentId = 'default';
+        console.log('[DocForge] Using default agent ID');
+      } catch (err) {
+        console.error('[DocForge] Connection error:', err);
+        updateStatus('offline');
+      }
+    }
+
+    function updateStatus(status) {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+
+      if (status === 'online') {
+        dot.className = 'status-dot';
+        text.textContent = 'Connected · Nosana';
+      } else if (status === 'offline') {
+        dot.className = 'status-dot offline';
+        text.textContent = 'Offline';
+      } else {
+        dot.className = 'status-dot';
+        text.textContent = 'Connecting...';
+      }
+    }
+
+    // ─── Message Sending ───────────────────
+    async function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      if (!text || isLoading) return;
+
+      // Hide welcome
+      const welcome = document.getElementById('welcome');
+      if (welcome) welcome.style.display = 'none';
+
+      // Add user message
+      addMessage(text, 'user');
+      input.value = '';
+      autoResize(input);
+
+      // Update stats
+      stats.messages++;
+      if (text.toLowerCase().includes('research') || text.toLowerCase().includes('investigate')) stats.research++;
+      if (text.toLowerCase().includes('report') || text.toLowerCase().includes('document')) stats.reports++;
+      updateStats();
+
+      // Show typing
+      showTyping();
+      isLoading = true;
+      updateSendButton();
+
+      try {
+        // Try multiple API patterns for ElizaOS compatibility
+        let response = null;
+
+        // Pattern 1: /api/agents/:agentId/message (newer ElizaOS)
+        try {
+          const resp = await fetch(`${API_BASE}/api/agents/${agentId}/message`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: text,
+              userId: 'user-' + getSessionId(),
+              userName: 'Researcher',
+              roomId: 'room-' + getSessionId(),
+            }),
+          });
+          if (resp.ok) {
+            response = await resp.json();
+          }
+        } catch (e) { /* try next pattern */ }
+
+        // Pattern 2: /:agentId/message (older ElizaOS)
+        if (!response) {
+          try {
+            const resp = await fetch(`${API_BASE}/${agentId}/message`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: text,
+                userId: 'user-' + getSessionId(),
+                userName: 'Researcher',
+                roomId: 'room-' + getSessionId(),
+              }),
+            });
+            if (resp.ok) {
+              response = await resp.json();
+            }
+          } catch (e) { /* try next pattern */ }
+        }
+
+        hideTyping();
+
+        if (response) {
+          // Handle various response formats
+          const messages = Array.isArray(response) ? response : [response];
+          for (const msg of messages) {
+            const responseText = msg.text || msg.content?.text || msg.message || JSON.stringify(msg);
+            addMessage(responseText, 'assistant');
+          }
+        } else {
+          addMessage('⚠️ Could not reach DocForge agent. Please check that the agent is running and try again.', 'assistant');
+        }
+      } catch (err) {
+        hideTyping();
+        console.error('[DocForge] Send error:', err);
+        addMessage(`⚠️ Connection error: ${err.message}. Please verify the agent is running on Nosana.`, 'assistant');
+      }
+
+      isLoading = false;
+      updateSendButton();
+    }
+
+    // ─── UI Helpers ────────────────────────
+    function addMessage(text, role) {
+      const container = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = `message ${role}`;
+
+      const avatar = role === 'assistant' ? '📄' : '👤';
+      const content = role === 'assistant' ? parseMarkdown(text) : escapeHtml(text);
+
+      div.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-content">${content}</div>
+      `;
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showTyping() {
+      const container = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = 'typing';
+      div.id = 'typingIndicator';
+      div.innerHTML = `
+        <div class="message-avatar" style="background: linear-gradient(135deg, var(--accent), var(--accent-dim)); box-shadow: 0 0 12px var(--accent-glow);">📄</div>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function hideTyping() {
+      const el = document.getElementById('typingIndicator');
+      if (el) el.remove();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function quickPrompt(prefix) {
+      const input = document.getElementById('messageInput');
+      input.value = prefix;
+      input.focus();
+      autoResize(input);
+      updateSendButton();
+
+      // If it's a complete prompt (not ending with space), send it
+      if (!prefix.endsWith(' ')) {
+        sendMessage();
+      }
+    }
+
+    function setAction(action) {
+      document.querySelectorAll('.action-btn').forEach(b => b.classList.remove('active'));
+      event.target.closest('.action-btn').classList.add('active');
+    }
+
+    function clearChat() {
+      const container = document.getElementById('messages');
+      container.innerHTML = '';
+      const welcome = document.getElementById('welcome');
+      if (!welcome) {
+        // Recreate welcome screen
+        location.reload();
+      }
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 150) + 'px';
+      updateSendButton();
+    }
+
+    function updateSendButton() {
+      const input = document.getElementById('messageInput');
+      const btn = document.getElementById('sendBtn');
+      btn.disabled = !input.value.trim() || isLoading;
+    }
+
+    function updateStats() {
+      document.getElementById('msgCount').textContent = stats.messages;
+      document.getElementById('researchCount').textContent = stats.research;
+      document.getElementById('reportCount').textContent = stats.reports;
+    }
+
+    function getSessionId() {
+      let id = sessionStorage.getItem('docforge-session');
+      if (!id) {
+        id = 'df-' + Math.random().toString(36).substr(2, 9);
+        sessionStorage.setItem('docforge-session', id);
+      }
+      return id;
+    }
+
+    // ─── Keyboard Shortcuts ────────────────
+    document.addEventListener('keydown', (e) => {
+      // Focus input with /
+      if (e.key === '/' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        document.getElementById('messageInput').focus();
+      }
+    });
+
+    // ─── Input listener ────────────────────
+    document.getElementById('messageInput').addEventListener('input', () => {
+      updateSendButton();
+    });
+
+    // ─── Boot ──────────────────────────────
+    init();
+  </script>
+</body>
+</html>
